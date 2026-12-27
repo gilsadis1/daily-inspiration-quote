@@ -79,6 +79,7 @@ async function run(): Promise<void> {
   const minDays = Number(process.env.MIN_DAYS_BETWEEN_REPEATS || "90");
   const includeReflection = parseBool(process.env.INCLUDE_REFLECTION_QUESTION);
   const dryRun = parseBool(process.env.DRY_RUN);
+  const testOnly = parseBool(process.env.DAILY_QUOTE_TEST_ONLY);
   const contentLanguage = getContentLanguage();
   const wikipediaLang = getWikipediaLanguage();
   const readMoreOverride = (process.env.READ_MORE_TEXT || "").trim();
@@ -86,12 +87,16 @@ async function run(): Promise<void> {
   const subject = (process.env.EMAIL_SUBJECT || "").trim() || defaultSubject(contentLanguage);
 
   console.log("Loading sent log...");
+  if (testOnly && !hasSupabaseConfig()) {
+    throw new Error("Test mode requires Supabase configuration.");
+  }
   let sentLog = await readSentLog();
   if (hasSupabaseConfig()) {
     try {
       sentLog = await readSentQuotes();
       console.log(`Loaded ${sentLog.length} sent entries from Supabase.`);
     } catch (err) {
+      if (testOnly) throw err;
       console.warn("Could not load sent entries from Supabase. Falling back to data/sent.json.", err);
     }
   }
@@ -141,6 +146,12 @@ async function run(): Promise<void> {
     console.log("--- MESSAGE START ---");
     console.log(message);
     console.log("--- MESSAGE END ---");
+    return;
+  }
+
+  if (testOnly) {
+    await sendEmailMessage(`[TEST] ${subject}`, message, { to: "gilsadis@gmail.com" });
+    console.log("Daily quote test email accepted by the email provider.");
     return;
   }
 

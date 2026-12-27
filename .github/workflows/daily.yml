@@ -25,6 +25,11 @@ on:
     # This cron uses 12:00 UTC and may be off by 1 hour during DST changes.
     - cron: "0 12 * * *"
   workflow_dispatch:
+    inputs:
+      test_only:
+        description: Send a test email only to Gil (uncheck to send to subscribers)
+        type: boolean
+        default: true
 
 jobs:
   run:
@@ -71,6 +76,7 @@ jobs:
 
       - name: Start
         env:
+          DAILY_QUOTE_TEST_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.test_only }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
